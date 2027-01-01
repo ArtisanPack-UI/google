@@ -33,7 +33,7 @@ class OAuthManager
     public function brokerClient(): BrokerClient;
     public function isTrustedRenewUrl( ?string $url ): bool;
 
-    // Since 1.4.0
+    // Since 1.3.1
     public function abandonCallback( string $returnedState ): bool;
 }
 ```
@@ -82,7 +82,7 @@ Returns the persisted `GoogleConnection`.
 
 ### `abandonCallback( string $returnedState ): bool`
 
-Ends a callback that came back with an `error` instead of a code. Pulls the flow's state, verifier and user ID from the session, and returns whether `$returnedState` matches the stored state (`hash_equals()`). The controller only flashes the callback's own `error` and `renew_url` when this returns `true`.
+Ends a callback that came back with an `error` instead of a code. Returns whether `$returnedState` matches the stored state (`hash_equals()`), and if so clears the flow's state, verifier and user ID from the session. With another state the session is left alone, so an old tab can't end a newer flow. The controller only flashes the callback's own `error` and `renew_url` when this returns `true`.
 
 ### `usesBroker(): bool`
 

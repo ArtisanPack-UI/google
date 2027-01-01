@@ -31,7 +31,7 @@ final class BrokerCredentials
      * The label the `/authorize` signing key is derived under, so it can't
      * be mistaken for any other use of the site secret.
      *
-     * @since 1.4.0
+     * @since 1.3.1
      */
     public const SIGNING_KEY_LABEL = 'jmwd-workshop:oauth-authorize';
 
@@ -133,7 +133,7 @@ final class BrokerCredentials
      * stores at rest, so a leaked database alone can't forge links.
      *
      * @since 1.2.0
-     * @since 1.4.0 Derived with an HMAC under {@see self::SIGNING_KEY_LABEL} instead of a plain SHA-256.
+     * @since 1.3.1 Derived with an HMAC under {@see self::SIGNING_KEY_LABEL} instead of a plain SHA-256.
      */
     public function signingKey(): string
     {

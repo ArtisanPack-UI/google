@@ -62,6 +62,10 @@ protected function casts(): array
 - **`array`** — Stored as JSON, exposed as a PHP array. `$connection->scopes[] = 'new-scope'` and save works as expected.
 - **`datetime`** — Returns a Carbon instance.
 
+## Hidden attributes
+
+`access_token` and `refresh_token` are hidden (since 1.3.1): `toArray()`, `toJson()` and JSON responses leave them out. Read them as attributes (`$connection->access_token`) when you need them, and don't add them back with `makeVisible()` in anything that reaches a browser or a log.
+
 ## Relationships
 
 ```php
@@ -147,11 +151,14 @@ public function markDisconnected( ?string $reason = null ): void
 {
     $this->status            = self::STATUS_DISCONNECTED;
     $this->disconnect_reason = $reason;
+    $this->access_token      = null;
+    $this->refresh_token     = null;
+    $this->expires_at        = null;
     $this->save();
 }
 ```
 
-Marks the connection disconnected. Local-only — does not revoke the token with Google. Called automatically by the token manager on `invalid_grant` or missing refresh token, and by the disconnect controller on user request.
+Marks the connection disconnected and deletes its stored tokens (since 1.3.1). Local-only — does not revoke the token with Google. Called automatically by the token manager on `invalid_grant` or missing refresh token, and by the disconnect controller on user request.
 
 ## Constants
 

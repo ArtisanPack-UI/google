@@ -13,9 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Incremental consent through a broker keeps earlier scopes** ([#23](https://github.com/ArtisanPack-UI/google/issues/23)). The broker doesn't send `include_granted_scopes`, so `OAuthManager::reauthorizationUrl()` asking for only the missing scopes left the connection with just those. In broker mode it now asks for the granted scopes plus the registry's. Direct mode is unchanged.
 - **Concurrent refreshes no longer disconnect a working connection** ([#23](https://github.com/ArtisanPack-UI/google/issues/23)). `TokenManager::refresh()` now holds a per-connection cache lock and reuses a token another process already refreshed. The broker's `409 refresh_superseded` (a refresh token rotated by a concurrent request moments ago) never disconnects: the connection's newer token is used, or a `TokenRefreshException` is thrown. A refresh that waits over 10 seconds for the lock throws `refresh_in_progress`.
 
+### Changed
+
+- **Disconnecting deletes the stored tokens.** `GoogleConnection::markDisconnected()` now clears `access_token`, `refresh_token` and `expires_at`, and a migration does the same for connections that are already disconnected. Run `php artisan migrate` after updating. The grant at Google isn't revoked, as before; to revoke it, call Google's revoke endpoint before `markDisconnected()`.
+- **`GoogleConnection` hides its tokens from arrays and JSON.** `access_token` and `refresh_token` are in `$hidden`, so `toArray()` and `toJson()` leave them out. Reading them as attributes works as before.
+- A refresh re-checks the connection after waiting for the lock and again before saving, so one that was disconnected in the meantime stays disconnected.
+
 ### Security
 
-- **The callback checks state before flashing an error** ([#23](https://github.com/ArtisanPack-UI/google/issues/23)). `GoogleAuthController::callback()` flashed any `error` (and a trusted `renew_url`) from the query string. It now pulls the flow from the session with the new `OAuthManager::abandonCallback()` and flashes a generic error unless the callback carries the session's state.
+- **The callback checks state before flashing an error** ([#23](https://github.com/ArtisanPack-UI/google/issues/23)). `GoogleAuthController::callback()` flashed any `error` (and a trusted `renew_url`) from the query string. It now checks the state with the new `OAuthManager::abandonCallback()` and flashes a generic error unless the callback carries the session's state. A callback with another state leaves the flow in the session alone.
 
 ## [1.3.0] - 2026-10-03
 

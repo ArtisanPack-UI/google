@@ -89,7 +89,7 @@ class GoogleAuthController extends Controller
      * error is flashed, so a crafted link can't put words on the page.
      *
      * @since 1.0.0
-     * @since 1.4.0 Checks state on the error path too.
+     * @since 1.3.1 Checks state on the error path too.
      */
     public function callback( Request $request ): RedirectResponse
     {

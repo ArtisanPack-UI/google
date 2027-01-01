@@ -157,7 +157,7 @@ refresh_token=…&provider=google
 
 If the broker doesn't return a new refresh token, the stored one is kept.
 
-Refreshes of one connection wait on a cache lock (`Cache::lock`, up to 10 seconds). Once a refresh holds the lock, it re-reads the connection, and if another process already replaced the stale access token with a valid one, that token is returned without spending the refresh token again. A broker that rotates refresh tokens answers a request whose token was rotated moments ago with **HTTP 409** `{"error": "refresh_superseded"}`; the token manager then reuses the connection's newer token if there is one, or throws without disconnecting. Use a cache store that supports locks (Redis, Memcached, database, file or array) and is shared by every process that refreshes tokens.
+Refreshes of one connection wait on a cache lock (`Cache::lock`, up to 10 seconds). Once a refresh holds the lock, it re-reads the connection, and if another process already replaced the stale access token with a valid one, that token is returned without spending the refresh token again. A broker that rotates refresh tokens answers a request whose token was rotated moments ago with **HTTP 409** `{"error": "refresh_superseded"}`; the token manager then reuses the connection's newer token if there is one, or throws without disconnecting. Use a cache store that supports locks and is shared by every process that refreshes tokens: Redis, Memcached or database, or file when they all run on one server. The array store isn't shared between processes.
 
 ## License expiry
 
@@ -204,7 +204,7 @@ A 2xx response without a non-empty `access_token` counts as a failure (`exchange
 
 - **HTTPS only.** The site secret travels as a bearer token, so `BrokerCredentials` refuses a broker URL that isn't `https://` and throws `OAuthException`. Plain `http://` is accepted only for local development hosts: `localhost`, `*.localhost`, `*.test`, `127.*` and `::1`.
 - **Signed, short-lived links.** `/authorize` links are HMAC-signed with a key derived from the site secret and expire after 5 minutes, so the broker can reject forged or replayed links.
-- **State still protects the callback.** The site-generated `state` is checked with `hash_equals()` and pulled from the session, just like direct mode. Since 1.4.0 this includes callbacks that carry an `error`: one without the session's state gets a generic error flashed instead of its own `error` and `renew_url`, so a crafted link can't put words on the page.
+- **State still protects the callback.** The site-generated `state` is checked with `hash_equals()` and pulled from the session, just like direct mode. Since 1.3.1 this includes callbacks that carry an `error`: one without the session's state gets a generic error flashed instead of its own `error` and `renew_url`, so a crafted link can't put words on the page.
 - **Untrusted `renew_url`.** Anyone can put a `renew_url` on the callback query string. It is flashed only when the package is in broker mode, the URL's host matches the configured broker host, and it uses HTTPS. HTTP is allowed only if the broker URL itself is HTTP, so an HTTPS broker can never be downgraded. Since 1.3.0, URLs that PHP and browsers could parse to different hosts are also dropped: anything with a backslash, whitespace, a control character or userinfo (`https://evil.test\@broker.test/` looks like the broker to PHP but opens `evil.test` in a browser). Anything else is dropped silently.
 
 ## Using the broker client directly

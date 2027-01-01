@@ -114,7 +114,7 @@ Details: [OAuth → Reauthorize](Oauth-Reauthorize).
 
 `POST /google/auth/disconnect` calls `GoogleConnection::markDisconnected( 'Disconnected by user.' )` on the current user's connection and redirects to `redirect_after_connect` with `google.status = 'disconnected'` flashed.
 
-**Local-only** — the flow does not hit Google's revoke endpoint. If you need remote revocation, POST to `https://oauth2.googleapis.com/revoke` from your own code with the stored refresh token before you call `markDisconnected()`.
+**Local-only** — the flow deletes the stored tokens (since 1.3.1) but does not hit Google's revoke endpoint. If you need remote revocation, POST to `https://oauth2.googleapis.com/revoke` from your own code with the stored refresh token before you call `markDisconnected()`.
 
 Details: [OAuth → Disconnect](Oauth-Disconnect).
 

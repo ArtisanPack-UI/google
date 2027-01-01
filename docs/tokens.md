@@ -54,13 +54,13 @@ If you know for some reason the stored token is bad, force a refresh:
 Google::tokens()->refresh( $connection );
 ```
 
-This bypasses the expiry check and always hits the refresh endpoint. Useful in tests or when reacting to a `401` from Google that the expiry check didn't predict.
+This bypasses the expiry check and hits the refresh endpoint, unless another process has just replaced the token. Useful in tests or when reacting to a `401` from Google that the expiry check didn't predict.
 
 ## What happens during refresh
 
 `TokenManager::refresh()`:
 
-1. If no refresh token is on file, calls `$connection->markDisconnected('Missing refresh token.')` and throws `TokenRefreshException("No refresh token stored for this connection.")`.
+1. Waits for a lock on the connection and re-reads it (since 1.3.1). If it was disconnected in the meantime, throws `TokenRefreshException("Google connection is disconnected.")`. If another process already refreshed it, returns that token. If no refresh token is on file, calls `$connection->markDisconnected('Missing refresh token.')` and throws `TokenRefreshException("No refresh token stored for this connection.")`.
 2. Otherwise, refreshes through the stateless [`GoogleClient`](API-Reference-Google-Client), which POSTs to `google.endpoints.token` (default `https://oauth2.googleapis.com/token`):
    ```
    client_id      = <from config driver>
@@ -73,7 +73,7 @@ This bypasses the expiry check and always hits the refresh endpoint. Useful in t
    - `invalid_grant` → `markDisconnected('Refresh token revoked or expired.')`, then rethrows `TokenRefreshException("Google token refresh failed: invalid_grant")`.
    - `license_expired` (broker only) → rethrows `LicenseExpiredException`; the connection stays connected.
    - Anything else → rethrows `TokenRefreshException` without touching the connection.
-4. On success, updates the connection:
+4. On success, updates the connection, unless it was disconnected while the request ran:
    - `access_token`, `token_type` — always.
    - `expires_at` — whenever the response includes `expires_in`.
    - `refresh_token` — the new one if the response included one, otherwise the existing one is kept. (Google's refresh endpoint typically **doesn't** rotate refresh tokens.)

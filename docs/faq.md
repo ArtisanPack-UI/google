@@ -67,7 +67,7 @@ If your use case actually authorizes off the id_token (e.g., logging the user in
 
 ### Why don't disconnects revoke the token with Google?
 
-Local-only disconnect is faster, doesn't require a network round-trip, and avoids failure modes where Google is unreachable. The refresh token stays valid on Google's side until:
+Local-only disconnect is faster, doesn't require a network round-trip, and avoids failure modes where Google is unreachable. The stored tokens are deleted from your database (since 1.3.1), but the grant stays on Google's side until:
 
 - The user manually revokes at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - The token expires (Testing-mode apps: 7 days).

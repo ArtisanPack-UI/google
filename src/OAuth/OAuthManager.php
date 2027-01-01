@@ -83,7 +83,7 @@ class OAuthManager
      * the registry requires instead.
      *
      * @since 1.0.0
-     * @since 1.4.0 Requests the granted and registered scopes together in broker mode.
+     * @since 1.3.1 Requests the granted and registered scopes together in broker mode.
      *
      * @param  int|string  $userId  The user reauthorizing.
      * @param  array<int, string>  $grantedScopes  Scopes the connection currently holds.
@@ -144,19 +144,25 @@ class OAuthManager
     /**
      * End a callback that came back with an error instead of a code.
      *
-     * Pulls the flow's state, verifier and user from the session, as
-     * `handleCallback()` does, and reports whether the returned state was
-     * the one this session started. Only then is the error worth showing:
-     * anyone can link a user to the callback with a made-up `error`.
+     * Reports whether the returned state is the one this session started, and
+     * if so clears the flow's state, verifier and user from the session. Only
+     * then is the error worth showing: anyone can link a user to the callback
+     * with a made-up `error`. A callback with another state leaves the session
+     * alone, so an old tab can't end a newer flow.
      *
-     * @since 1.4.0
+     * @since 1.3.1
      */
     public function abandonCallback( string $returnedState ): bool
     {
-        $storedState = $this->session->pull( self::SESSION_STATE );
-        $this->session->forget( [ self::SESSION_VERIFIER, self::SESSION_USER_ID ] );
+        $storedState = $this->session->get( self::SESSION_STATE );
 
-        return ! empty( $storedState ) && '' !== $returnedState && hash_equals( (string) $storedState, $returnedState );
+        if ( empty( $storedState ) || ! hash_equals( (string) $storedState, $returnedState ) ) {
+            return false;
+        }
+
+        $this->session->forget( [ self::SESSION_STATE, self::SESSION_VERIFIER, self::SESSION_USER_ID ] );
+
+        return true;
     }
 
     /**

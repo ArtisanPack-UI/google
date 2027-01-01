@@ -76,7 +76,7 @@ The scopes granted by Google, normalized to a `list<string>`. Handles the null c
 
 ### `markDisconnected( ?string $reason = null ): void`
 
-Flip `status` to `disconnected`, set `disconnect_reason`, save. Called automatically by `TokenManager` on refresh failure, and by `GoogleAuthController::disconnect()` on user request. Local-only — does not revoke with Google.
+Flip `status` to `disconnected`, set `disconnect_reason`, clear `access_token`, `refresh_token` and `expires_at` (since 1.3.1), save. Called automatically by `TokenManager` on refresh failure, and by `GoogleAuthController::disconnect()` on user request. Local-only — does not revoke with Google.
 
 ## Casts
 

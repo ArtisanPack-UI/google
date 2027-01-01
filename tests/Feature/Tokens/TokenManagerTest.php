@@ -171,3 +171,65 @@ it( 'gives up without disconnecting when another refresh holds the lock', functi
     expect( $connection->fresh()->isConnected() )->toBeTrue();
     Http::assertNothingSent();
 } );
+
+it( 'does not refresh a connection that was disconnected after it was loaded', function (): void {
+    Http::fake();
+
+    $connection = GoogleConnection::create( [
+        'user_id'       => 1,
+        'access_token'  => 'stale',
+        'refresh_token' => 'r1',
+        'expires_at'    => now()->subMinute(),
+        'status'        => GoogleConnection::STATUS_CONNECTED,
+    ] );
+
+    GoogleConnection::findOrFail( $connection->getKey() )->markDisconnected( 'Disconnected by user.' );
+
+    expect( fn () => app( TokenManager::class )->getValidAccessToken( $connection ) )
+        ->toThrow( TokenRefreshException::class, 'Google connection is disconnected.' );
+
+    Http::assertNothingSent();
+    expect( $connection->fresh()->disconnect_reason )->toBe( 'Disconnected by user.' );
+} );
+
+it( 'does not put tokens back on a connection that was disconnected during the refresh', function (): void {
+    $connection = GoogleConnection::create( [
+        'user_id'       => 1,
+        'access_token'  => 'stale',
+        'refresh_token' => 'r1',
+        'expires_at'    => now()->subMinute(),
+        'status'        => GoogleConnection::STATUS_CONNECTED,
+    ] );
+
+    Http::fake( function () use ( $connection ) {
+        GoogleConnection::findOrFail( $connection->getKey() )->markDisconnected( 'Disconnected by user.' );
+
+        return Http::response( [ 'access_token' => 'fresh', 'expires_in' => 3600, 'token_type' => 'Bearer' ] );
+    } );
+
+    expect( fn () => app( TokenManager::class )->getValidAccessToken( $connection ) )
+        ->toThrow( TokenRefreshException::class, 'Google connection is disconnected.' );
+
+    expect( $connection->fresh()->isConnected() )->toBeFalse();
+    expect( $connection->fresh()->access_token )->toBeNull();
+    expect( $connection->fresh()->refresh_token )->toBeNull();
+} );
+
+it( 'keeps a reconnected connection when the loaded copy had no refresh token', function (): void {
+    Http::fake();
+
+    $connection = GoogleConnection::create( [
+        'user_id'    => 1,
+        'expires_at' => now()->subMinute(),
+        'status'     => GoogleConnection::STATUS_CONNECTED,
+    ] );
+
+    GoogleConnection::findOrFail( $connection->getKey() )->update( [
+        'access_token'  => 'reconnected',
+        'refresh_token' => 'r2',
+        'expires_at'    => now()->addHour(),
+    ] );
+
+    expect( app( TokenManager::class )->getValidAccessToken( $connection ) )->toBe( 'reconnected' );
+    expect( $connection->fresh()->refresh_token )->toBe( 'r2' );
+} );
