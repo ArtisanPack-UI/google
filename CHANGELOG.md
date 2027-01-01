@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-31
+
 ### Fixed
 
 - **Broker `/authorize` links are signed with the derived key** ([#23](https://github.com/ArtisanPack-UI/google/issues/23)). `BrokerCredentials::signingKey()` returned the SHA-256 of the site secret's plain part, which is the hash a broker stores at rest; brokers now refuse it, so every connect attempt failed with a 403. The key is now `hash_hmac( 'sha256', 'jmwd-workshop:oauth-authorize', <plain part> )` (`BrokerCredentials::SIGNING_KEY_LABEL`). Sites registered with a broker before it switched to the derived key need a new site secret from the broker.
