@@ -59,6 +59,18 @@ class GoogleConnection extends Model
     ];
 
     /**
+     * The casts decrypt the tokens, so they're kept out of arrays and JSON.
+     *
+     * @since 1.3.1
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'access_token',
+        'refresh_token',
+    ];
+
+    /**
      * The user that owns this Google connection.
      *
      * @since 1.0.0
@@ -116,14 +128,19 @@ class GoogleConnection extends Model
     }
 
     /**
-     * Mark this connection disconnected (e.g. after a refresh failure).
+     * Mark this connection disconnected (e.g. after a refresh failure) and
+     * delete its stored tokens. The grant at Google isn't revoked.
      *
      * @since 1.0.0
+     * @since 1.3.1 Clears the stored tokens.
      */
     public function markDisconnected( ?string $reason = null ): void
     {
         $this->status            = self::STATUS_DISCONNECTED;
         $this->disconnect_reason = $reason;
+        $this->access_token      = null;
+        $this->refresh_token     = null;
+        $this->expires_at        = null;
         $this->save();
     }
 

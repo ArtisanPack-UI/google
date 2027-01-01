@@ -45,11 +45,14 @@ public function markDisconnected( ?string $reason = null ): void
 {
     $this->status            = self::STATUS_DISCONNECTED;
     $this->disconnect_reason = $reason;
+    $this->access_token      = null;
+    $this->refresh_token     = null;
+    $this->expires_at        = null;
     $this->save();
 }
 ```
 
-That's the whole thing. The row is kept — including the encrypted `refresh_token` — but `status` flips to `disconnected` and `disconnect_reason` records why.
+The row is kept, but without its tokens: since 1.3.1 `access_token`, `refresh_token` and `expires_at` are cleared. `status` flips to `disconnected` and `disconnect_reason` records why. A migration clears the tokens of connections that were disconnected before 1.3.1.
 
 Downstream effects:
 
@@ -59,13 +62,13 @@ Downstream effects:
 
 ## Local-only revocation
 
-**The disconnect flow does not revoke the token with Google.** The refresh token stays valid on Google's side until:
+**The disconnect flow does not revoke the token with Google.** It deletes the tokens from your database, but the grant stays on Google's side until:
 
 - The user manually revokes it at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - The token expires (Testing-mode apps: 7 days).
 - Your app hits Google's revoke endpoint.
 
-If you need remote revocation, POST to Google's revoke endpoint from your own code **before** calling `markDisconnected()`:
+If you need remote revocation, POST to Google's revoke endpoint from your own code **before** calling `markDisconnected()`, which deletes the token you need for it. Google ends everything that account allowed for your Google app, so other sites and features that use the same app and account stop working too:
 
 ```php
 use Illuminate\Support\Facades\Http;
@@ -74,12 +77,12 @@ $refreshToken = $connection->refresh_token; // decrypted by the cast
 
 Http::asForm()->post( 'https://oauth2.googleapis.com/revoke', [
     'token' => $refreshToken,
-] );
+] )->throw(); // Keeps the stored token if the revocation failed, so you can try again.
 
 $connection->markDisconnected( 'Disconnected by user; refresh token revoked with Google.' );
 ```
 
-The revoke endpoint accepts either an access token or a refresh token. Revoking the refresh token also invalidates all access tokens minted from it — one call kills the whole chain.
+The revoke endpoint accepts either an access token or a refresh token. Revoking the refresh token also invalidates all access tokens minted from it — one call kills the whole chain. If the user already removed the access at Google, the endpoint answers with HTTP 400, `invalid_token`, and `throw()` raises it; call `markDisconnected()` then too.
 
 ## Automatic disconnection
 
