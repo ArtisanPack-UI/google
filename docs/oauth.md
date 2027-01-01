@@ -80,7 +80,7 @@ Google redirects back to `google.auth.callback` with either `?code=…&state=…
 
 `GoogleAuthController::callback()`:
 
-1. If `?error=…` is present, redirects to `google.routes.redirect_after_error` with `google.error` flashed to the session. In broker mode a `?renew_url=…` on the broker's own host is also flashed as `google.renew_url`.
+1. If `?error=…` is present, redirects to `google.routes.redirect_after_error` with `google.error` flashed to the session. Since 1.3.1 that is the error from the URL only when the callback carries the session's `state`, and a generic message otherwise. With a matching `state` in broker mode, a `?renew_url=…` on the broker's own host is also flashed as `google.renew_url`.
 2. Otherwise, requires both `code` and `state` in the query — missing either flashes an error and redirects.
 3. Delegates to `OAuthManager::handleCallback( $code, $state )`.
 
@@ -114,7 +114,7 @@ Details: [OAuth → Reauthorize](Oauth-Reauthorize).
 
 `POST /google/auth/disconnect` calls `GoogleConnection::markDisconnected( 'Disconnected by user.' )` on the current user's connection and redirects to `redirect_after_connect` with `google.status = 'disconnected'` flashed.
 
-**Local-only** — the flow does not hit Google's revoke endpoint. If you need remote revocation, POST to `https://oauth2.googleapis.com/revoke` from your own code with the stored refresh token before you call `markDisconnected()`.
+**Local-only** — the flow deletes the stored tokens (since 1.3.1) but does not hit Google's revoke endpoint. If you need remote revocation, POST to `https://oauth2.googleapis.com/revoke` from your own code with the stored refresh token before you call `markDisconnected()`.
 
 Details: [OAuth → Disconnect](Oauth-Disconnect).
 

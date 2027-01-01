@@ -67,7 +67,7 @@ If your use case actually authorizes off the id_token (e.g., logging the user in
 
 ### Why don't disconnects revoke the token with Google?
 
-Local-only disconnect is faster, doesn't require a network round-trip, and avoids failure modes where Google is unreachable. The refresh token stays valid on Google's side until:
+Local-only disconnect is faster, doesn't require a network round-trip, and avoids failure modes where Google is unreachable. The stored tokens are deleted from your database (since 1.3.1), but the grant stays on Google's side until:
 
 - The user manually revokes at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 - The token expires (Testing-mode apps: 7 days).
@@ -115,7 +115,7 @@ Users who were already connected will need to reauthorize — the [connection UI
 
 ### Do users get re-prompted for every scope on incremental consent?
 
-No. The `/reauthorize` route only asks for the delta between what the connection holds and what the registry now requires. `include_granted_scopes=true` tells Google to merge the new grant with the existing one, so the user only approves the new scopes.
+No. The `/reauthorize` route only asks for the delta between what the connection holds and what the registry now requires. `include_granted_scopes=true` tells Google to merge the new grant with the existing one, so the user only approves the new scopes. In broker mode the link asks for every scope the connection needs, since the broker doesn't merge grants; Google still only prompts for the ones the user hasn't approved.
 
 ### Can I remove a scope?
 
