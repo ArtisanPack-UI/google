@@ -215,6 +215,29 @@ it( 'does not put tokens back on a connection that was disconnected during the r
     expect( $connection->fresh()->refresh_token )->toBeNull();
 } );
 
+it( 'checks the connection and saves the refreshed tokens in one transaction', function (): void {
+    $connection = GoogleConnection::create( [
+        'user_id'       => 1,
+        'access_token'  => 'stale',
+        'refresh_token' => 'r1',
+        'expires_at'    => now()->subMinute(),
+        'status'        => GoogleConnection::STATUS_CONNECTED,
+    ] );
+
+    Http::fake( [ '*' => Http::response( [ 'access_token' => 'fresh', 'expires_in' => 3600, 'token_type' => 'Bearer' ] ) ] );
+
+    $outside = $connection->getConnection()->transactionLevel();
+    $saving  = null;
+
+    GoogleConnection::updating( function ( GoogleConnection $model ) use ( &$saving ): void {
+        $saving = $model->getConnection()->transactionLevel();
+    } );
+
+    expect( app( TokenManager::class )->getValidAccessToken( $connection ) )->toBe( 'fresh' );
+    expect( $saving )->toBe( $outside + 1 );
+    expect( $connection->getConnection()->transactionLevel() )->toBe( $outside );
+} );
+
 it( 'keeps a reconnected connection when the loaded copy had no refresh token', function (): void {
     Http::fake();
 

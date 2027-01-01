@@ -20,6 +20,7 @@ use ArtisanPackUI\Google\Exceptions\OAuthException;
 use ArtisanPackUI\Google\Exceptions\TokenRefreshException;
 use ArtisanPackUI\Google\Models\GoogleConnection;
 use ArtisanPackUI\Google\OAuth\GoogleClient;
+use ArtisanPackUI\Google\OAuth\TokenResponse;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -178,10 +179,29 @@ class TokenManager
             throw $e;
         }
 
-        // The user may have disconnected while the request was running. Saving
-        // now would put tokens back on a connection that gave them up.
-        if ( $connection->exists && true !== $connection->fresh()?->isConnected() ) {
-            throw $this->disconnectedException();
+        $connection->getConnection()->transaction( fn () => $this->saveTokens( $connection, $tokens ) );
+
+        return (string) $connection->access_token;
+    }
+
+    /**
+     * Save refreshed tokens, unless the connection was disconnected while the
+     * request was running. Must run in a transaction: the row stays locked
+     * between the check and the save, so a disconnect can't slip in between
+     * and have its cleared tokens put back.
+     *
+     * @since 1.3.1
+     *
+     * @throws TokenRefreshException When the connection is disconnected.
+     */
+    protected function saveTokens( GoogleConnection $connection, TokenResponse $tokens ): void
+    {
+        if ( $connection->exists ) {
+            $current = $connection->newQuery()->whereKey( $connection->getKey() )->lockForUpdate()->first();
+
+            if ( true !== $current?->isConnected() ) {
+                throw $this->disconnectedException();
+            }
         }
 
         $connection->access_token  = $tokens->accessToken;
@@ -197,8 +217,6 @@ class TokenManager
         }
 
         $connection->save();
-
-        return (string) $connection->access_token;
     }
 
     /**

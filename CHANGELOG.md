@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Disconnecting deletes the stored tokens.** `GoogleConnection::markDisconnected()` now clears `access_token`, `refresh_token` and `expires_at`, and a migration does the same for connections that are already disconnected. Run `php artisan migrate` after updating. The grant at Google isn't revoked, as before; to revoke it, call Google's revoke endpoint before `markDisconnected()`.
 - **`GoogleConnection` hides its tokens from arrays and JSON.** `access_token` and `refresh_token` are in `$hidden`, so `toArray()` and `toJson()` leave them out. Reading them as attributes works as before.
-- A refresh re-checks the connection after waiting for the lock and again before saving, so one that was disconnected in the meantime stays disconnected.
+- A refresh re-checks the connection after waiting for the lock, and again in the same locked transaction that saves the new tokens, so one that was disconnected in the meantime stays disconnected.
 
 ### Security
 

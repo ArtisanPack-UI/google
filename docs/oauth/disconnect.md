@@ -77,12 +77,12 @@ $refreshToken = $connection->refresh_token; // decrypted by the cast
 
 Http::asForm()->post( 'https://oauth2.googleapis.com/revoke', [
     'token' => $refreshToken,
-] );
+] )->throw(); // Keeps the stored token if the revocation failed, so you can try again.
 
 $connection->markDisconnected( 'Disconnected by user; refresh token revoked with Google.' );
 ```
 
-The revoke endpoint accepts either an access token or a refresh token. Revoking the refresh token also invalidates all access tokens minted from it — one call kills the whole chain.
+The revoke endpoint accepts either an access token or a refresh token. Revoking the refresh token also invalidates all access tokens minted from it — one call kills the whole chain. If the user already removed the access at Google, the endpoint answers with HTTP 400, `invalid_token`, and `throw()` raises it; call `markDisconnected()` then too.
 
 ## Automatic disconnection
 
