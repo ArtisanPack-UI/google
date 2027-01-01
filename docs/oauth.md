@@ -80,7 +80,7 @@ Google redirects back to `google.auth.callback` with either `?code=…&state=…
 
 `GoogleAuthController::callback()`:
 
-1. If `?error=…` is present, redirects to `google.routes.redirect_after_error` with `google.error` flashed to the session. In broker mode a `?renew_url=…` on the broker's own host is also flashed as `google.renew_url`.
+1. If `?error=…` is present, redirects to `google.routes.redirect_after_error` with `google.error` flashed to the session. Since 1.3.1 that is the error from the URL only when the callback carries the session's `state`, and a generic message otherwise. With a matching `state` in broker mode, a `?renew_url=…` on the broker's own host is also flashed as `google.renew_url`.
 2. Otherwise, requires both `code` and `state` in the query — missing either flashes an error and redirects.
 3. Delegates to `OAuthManager::handleCallback( $code, $state )`.
 
